@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "name": "ACME Merch",
+  "site": "https://example.com",
+  "timezone": "America/Los_Angeles",
+  "description": "Example fleet for a fictional custom-apparel shop. Copy this file, delete duties you do not run, and keep the checks in scripts/validate-fleet.py passing.",
+  "deployment": {
+    "bots": 13,
+    "shared_browsers": 1,
+    "note": "Thirteen bots, one row each, from one production fleet. The 22:00 giveaway window belongs to Opportunistic Worker B."
+  },
+  "lock": {
+    "file": "browser-lock.txt",
+    "stale_minutes": 30,
+    "recheck_seconds": 60,
+    "give_up_minutes": 15,
+    "handoff_gap_minutes": 5
+  },
+  "approval": {
+    "bind": ["artifact_id", "version", "sha256"],
+    "lead_time_minutes": 120,
+    "producer_may_self_approve": false
+  },
+  "disk": {
+    "growth_anomaly_factor": 2.5,
+    "ladder": [
+      {"used_percent_below": 65, "mode": "normal"},
+      {"used_percent_below": 80, "mode": "clean_more_often"},
+      {"used_percent_below": 90, "mode": "prioritize_verified_cleanup"},
+      {"used_percent_below": 95, "mode": "pause_nonessential"},
+      {"used_percent_below": 101, "mode": "protective"}
+    ]
+  },
+  "cpu_policy": {
+    "one_heavy_job_at_a_time": true,
+    "background_nice": 19,
+    "background_ionice_class": 3,
+    "pause_available_memory_mib_below": 3072,
+    "pause_load_above": 12,
+    "overnight_available_memory_mib_below": 1536,
+    "overnight_load_above": 8,
+    "note": "3 GiB and load 12 are the daytime gate. The night listing slot uses 1.5 GiB and load 8, because a balloon driver makes free memory look low overnight."
+  },
+  "roles": [
+    {
+      "id": "coordinator",
+      "title": "Coordinator",
+      "count": 1,
+      "coordinator": true,
+      "may_publish": false,
+      "may_send": false,
+      "requires_qc_approval": false,
+      "browser": false,
+      "summary": "Schedule, lock health, disk, and one daily health check. Never sends or publishes."
+    },
+    {
+      "id": "content-producer",
+      "title": "Content Producer",
+      "count": 1,
+      "may_publish": false,
+      "may_send": false,
+      "requires_qc_approval": false,
+      "browser": false,
+      "summary": "Reels, carousels, and heavy video renders. Hands work to QC. Never approves or posts."
+    },
+    {
+      "id": "clip-producer",
+      "title": "Clip Producer",
+      "count": 1,
+      "may_publish": false,
+      "may_send": false,
+      "requires_qc_approval": false,
+      "browser": false,
+      "summary": "Clip renders in the overnight CPU window, plus a low-priority afternoon background round."
+    },
+    {
+      "id": "qc-reviewer",
+      "title": "QC Reviewer",
+      "count": 1,
+      "may_publish": false,
+      "may_send": false,
+      "requires_qc_approval": false,
+      "browser": false,
+      "summary": "Independent review of business content. A verdict is bound to id, version, and checksum."
+    },
+    {
+      "id": "clip-qc-reviewer",
+      "title": "Clip QC Reviewer",
+      "count": 1,
+      "may_publish": false,
+      "may_send": false,
+      "requires_qc_approval": false,
+      "browser": false,
+      "summary": "Independent review of clips during the overnight CPU window."
+    },
+    {
+      "id": "social-publisher",
+      "title": "Social Publisher",
+      "count": 1,
+      "may_publish": true,
+      "may_send": false,
+      "requires_qc_approval": true,
+      "browser": true,
+      "summary": "Posts approved carousels and Reels. Refuses a file whose approval record does not match."
+    },
+    {
+      "id": "clip-publisher",
+      "title": "Clip Publisher",
+      "count": 1,
+      "may_publish": true,
+      "may_send": false,
+      "requires_qc_approval": true,
+      "browser": true,
+      "summary": "Posts approved clips. One account occupies the browser at a time."
+    },
+    {
+      "id": "dm-outreach",
+      "title": "DM Outreach",
+      "count": 1,
+      "may_publish": false,
+      "may_send": true,
+      "requires_qc_approval": false,
+      "browser": true,
+      "summary": "A fixed number of direct messages per weekday, then a read-only inbox check."
+    },
+    {
+      "id": "email-closer",
+      "title": "Email Closer",
+      "count": 1,
+      "may_publish": false,
+      "may_send": true,
+      "requires_qc_approval": false,
+      "browser": false,
+      "summary": "A fixed number of cold emails per weekday. No browser."
+    },
+    {
+      "id": "content-marketer",
+      "title": "Content Marketer",
+      "count": 1,
+      "may_publish": true,
+      "may_send": false,
+      "requires_qc_approval": true,
+      "browser": true,
+      "summary": "Articles through an API, and short listing posts in a night browser window. Publishing still requires QC."
+    },
+    {
+      "id": "opportunistic-a",
+      "title": "Opportunistic Worker A",
+      "count": 1,
+      "may_publish": false,
+      "may_send": false,
+      "requires_qc_approval": false,
+      "browser": true,
+      "summary": "Morning slice, midday slice, and the weekend block. Yields when a business bot asks."
+    },
+    {
+      "id": "opportunistic-b",
+      "title": "Opportunistic Worker B",
+      "count": 1,
+      "may_publish": false,
+      "may_send": false,
+      "requires_qc_approval": false,
+      "browser": true,
+      "summary": "Owns the short giveaway window and the night slot. If the night slot has no job, it leaves the lock free and the coordinator lends the slot. Turn on may_publish together with requires_qc_approval if the giveaway duty starts posting."
+    },
+    {
+      "id": "back-office",
+      "title": "Back-office",
+      "count": 1,
+      "may_publish": false,
+      "may_send": false,
+      "requires_qc_approval": false,
+      "browser": false,
+      "summary": "Reconciles sheets into its own dashboard. Read-only on other bots. Never sends."
+    }
+  ],
+  "targets": [
+    {"role": "email-closer", "metric": "cold_emails", "per": "weekday", "count": 20, "exact": true},
+    {"role": "email-closer", "metric": "cold_emails", "per": "week", "count": 100, "exact": true},
+    {
+      "role": "email-closer",
+      "metric": "prepared_packages",
+      "per": "week",
+      "count": 100,
+      "exact": false,
+      "note": "125 is preferred. Report a shortage as soon as it is visible."
+    },
+    {"role": "dm-outreach", "metric": "direct_messages", "per": "weekday", "count": 20, "exact": true},
+    {"role": "social-publisher", "metric": "carousels", "per": "weekday", "count": 2, "exact": true},
+    {"role": "social-publisher", "metric": "reels", "per": "weekday", "count": 2, "exact": true},
+    {"role": "content-marketer", "metric": "articles", "per": "day", "count": 10, "exact": false},
+    {"role": "content-marketer", "metric": "listing_posts", "per": "day", "count": 10, "exact": false},
+    {
+      "role": "clip-publisher",
+      "metric": "posts_per_platform",
+      "per": "day",
+      "count": 15,
+      "exact": true,
+      "note": "5 accounts, 3 posts each. Keep at least two hours between posts to the same account."
+    }
+  ],
+  "windows": [
+    {"resource": "browser", "role": "opportunistic-a", "days": "all", "start": "04:15", "end": "05:10", "exclusive": true, "label": "Opportunistic Worker A"},
+    {"resource": "browser", "role": "clip-publisher", "days": "all", "start": "05:15", "end": "08:15", "exclusive": true, "label": "Clip Publisher, morning"},
+    {"resource": "browser", "role": "social-publisher", "days": "weekday", "start": "08:20", "end": "09:00", "exclusive": true, "label": "Social Publisher round 1"},
+    {"resource": "browser", "role": "dm-outreach", "days": "weekday", "start": "09:05", "end": "11:05", "exclusive": true, "label": "DM Outreach"},
+    {"resource": "browser", "role": "social-publisher", "days": "weekday", "start": "11:10", "end": "11:50", "exclusive": true, "label": "Social Publisher round 2"},
+    {"resource": "browser", "role": "social-publisher", "days": "weekday", "start": "11:50", "end": "12:05", "exclusive": true, "label": "Social Publisher safety check"},
+    {"resource": "browser", "role": "opportunistic-a", "days": "weekday", "start": "12:05", "end": "14:05", "exclusive": true, "label": "Opportunistic Worker A, midday"},
+    {"resource": "browser", "role": "dm-outreach", "days": "weekday", "start": "14:10", "end": "14:35", "exclusive": true, "label": "DM Outreach inbox check"},
+    {"resource": "browser", "role": "clip-publisher", "days": "all", "start": "14:45", "end": "17:45", "exclusive": true, "label": "Clip Publisher, afternoon"},
+    {"resource": "browser", "role": "clip-publisher", "days": "all", "start": "17:45", "end": "18:15", "exclusive": true, "label": "Clip Publisher recovery"},
+    {"resource": "browser", "role": "clip-publisher", "days": "all", "start": "18:15", "end": "21:15", "exclusive": true, "label": "Clip Publisher, evening"},
+    {"resource": "browser", "role": "dm-outreach", "days": "weekday", "start": "21:15", "end": "21:40", "exclusive": true, "optional": true, "label": "DM Outreach inbox fallback"},
+    {"resource": "browser", "role": "content-marketer", "days": "weekday", "start": "21:45", "end": "21:55", "exclusive": true, "label": "Content Marketer cover photos"},
+    {"resource": "browser", "role": "opportunistic-b", "days": "all", "start": "22:00", "end": "22:45", "exclusive": true, "label": "Giveaway duty"},
+    {"resource": "browser", "role": "opportunistic-b", "days": "all", "start": "22:50", "end": "02:50", "exclusive": true, "label": "Night slot"},
+    {"resource": "browser", "role": "content-marketer", "days": "all", "start": "02:55", "end": "04:10", "exclusive": true, "label": "Business-listing posts"},
+    {"resource": "browser", "role": "opportunistic-a", "days": "weekend", "start": "08:20", "end": "14:40", "exclusive": true, "label": "Opportunistic Worker A weekend block"},
+    {"resource": "browser", "role": "opportunistic-a", "days": "weekend", "start": "21:15", "end": "21:55", "exclusive": true, "label": "Weekend research and prep"},
+    {"resource": "cpu", "role": "clip-producer", "days": "all", "start": "22:00", "end": "01:00", "exclusive": true, "label": "Clip Producer CPU"},
+    {"resource": "cpu", "role": "clip-qc-reviewer", "days": "all", "start": "01:00", "end": "05:30", "exclusive": true, "label": "Clip QC CPU"},
+    {"resource": "cpu", "role": "content-producer", "days": "all", "start": "05:30", "end": "22:00", "exclusive": false, "label": "Business production CPU"},
+    {"resource": "cpu", "role": "qc-reviewer", "days": "all", "start": "05:30", "end": "22:00", "exclusive": false, "label": "Business QC CPU"},
+    {"resource": "cpu", "role": "clip-producer", "days": "all", "start": "12:00", "end": "16:00", "exclusive": false, "label": "Clip Producer afternoon background"},
+    {"resource": "cpu", "role": "clip-qc-reviewer", "days": "all", "start": "12:00", "end": "16:00", "exclusive": false, "label": "Clip QC afternoon background"}
+  ]
+}
